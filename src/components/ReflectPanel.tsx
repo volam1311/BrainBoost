@@ -11,7 +11,7 @@ interface Props {
   plan: string;
   takeaway: string;
   review: ReactNode;
-  onSave: (reflection: string) => void;
+  onSave: () => void;
 }
 
 const MIN_REFLECTION = 20;
@@ -58,7 +58,7 @@ export default function ReflectPanel(p: Props) {
           placeholder="One honest sentence is enough." />
         <div className="gate-foot">
           <span className={'counter' + (ok ? ' ok' : '')}>{ok ? '✓' : `${MIN_REFLECTION - reflection.trim().length} more characters`}</span>
-          <button className="btn primary" disabled={!ok} onClick={() => p.onSave(reflection.trim())}>Save & finish</button>
+          <button className="btn primary" disabled={!ok} onClick={p.onSave}>Finish</button>
         </div>
       </div>
     </section>

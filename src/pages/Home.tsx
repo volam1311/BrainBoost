@@ -1,6 +1,5 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ALL_TASKS, TRACKS, tasksByTrack, type Track } from '../content';
-import { useProgress } from '../lib/ProgressContext';
 
 const STEPS = [
   { n: 1, title: 'Read the brief', text: 'A small, real-world job: build, fix, judge or design something.' },
@@ -10,9 +9,9 @@ const STEPS = [
 ];
 
 export default function Home() {
-  const { progress } = useProgress();
-  const next = ALL_TASKS.find((t) => !progress.completions[t.id]) ?? ALL_TASKS[0];
-  const doneCount = Object.keys(progress.completions).length;
+  const first = ALL_TASKS[0];
+  const random = () => ALL_TASKS[Math.floor(Math.random() * ALL_TASKS.length)];
+  const navigate = useNavigate();
 
   return (
     <div className="home">
@@ -28,9 +27,10 @@ export default function Home() {
           before you get any help.
         </p>
         <div className="hero-actions">
-          <Link className="btn primary" to={`/task/${next.id}`}>
-            {doneCount === 0 ? 'Start your first task' : 'Next task'} → <span className="muted-inline">{next.title}</span>
+          <Link className="btn primary" to={`/task/${first.id}`}>
+            Start → <span className="muted-inline">{first.title}</span>
           </Link>
+          <button className="btn" onClick={() => navigate(`/task/${random().id}`)}>🎲 Surprise me</button>
           <Link className="btn" to="/tasks">Browse all {ALL_TASKS.length} tasks</Link>
         </div>
       </section>
@@ -53,13 +53,12 @@ export default function Home() {
         <div className="tracks">
           {(Object.keys(TRACKS) as Track[]).map((k) => {
             const tasks = tasksByTrack(k);
-            const done = tasks.filter((t) => progress.completions[t.id]).length;
             return (
               <Link key={k} to={`/tasks?track=${k}`} className={`track-card track-${k}`}>
                 <span className="track-icon" aria-hidden>{TRACKS[k].icon}</span>
                 <h3>{TRACKS[k].name}</h3>
                 <p>{TRACKS[k].blurb}</p>
-                <span className="track-count">{done}/{tasks.length} done</span>
+                <span className="track-count">{tasks.length} tasks</span>
               </Link>
             );
           })}
