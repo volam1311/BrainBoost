@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { TRACKS, type Task } from '../content';
+import { techLabel, TRACKS, type Task } from '../content';
 
 export function DifficultyBadge({ level }: { level: Task['difficulty'] }) {
   return <span className={'badge diff-' + level.toLowerCase()}>{level}</span>;
@@ -14,6 +14,7 @@ export default function TaskCard({ task }: { task: Task }) {
       <h3>{task.title}</h3>
       <div className="meta">
         <DifficultyBadge level={task.difficulty} />
+        {techLabel(task) && <span className="tech">{techLabel(task)}</span>}
         <span>~{task.minutes} min</span>
       </div>
     </Link>

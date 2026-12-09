@@ -5,17 +5,33 @@ import { javascript } from '@codemirror/lang-javascript';
 import { EditorView } from '@codemirror/view';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CodeFiles, CodeTask } from '../content';
-import { buildPreviewDoc, buildTestDoc, type TestResult } from '../lib/sandbox';
+import { compileReact, REACT_EXTRAS } from '../lib/react';
+import { buildPreviewDoc, buildTestDoc, type DocExtras, type TestResult } from '../lib/sandbox';
 import { useDarkMode } from '../lib/useDarkMode';
 import PasteNudge, { isBigPaste } from './PasteNudge';
 import type { OnComplete } from './workspace';
 
-const LANGS = { html: htmlLang(), css: cssLang(), js: javascript() };
+const LANGS = { html: htmlLang(), css: cssLang(), js: javascript(), jsx: javascript({ jsx: true }) };
 const TAB_NAMES = { html: 'HTML', css: 'CSS', js: 'JavaScript' };
 const TEST_TIMEOUT_MS = 20000;
 const draftKey = (id: string) => `brainboost.draft.${id}`;
 
 interface LogLine { level: string; text: string }
+
+/** Turn the editor files into something the sandbox can run (compiling JSX for React tasks). */
+function prepare(task: CodeTask, files: CodeFiles): { files: CodeFiles; extras?: DocExtras } | { error: string } {
+  if (task.framework !== 'react') return { files };
+  try {
+    return { files: compileReact(files), extras: REACT_EXTRAS };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
+function previewFor(task: CodeTask, files: CodeFiles): { doc: string | null; error?: string } {
+  const p = prepare(task, files);
+  return 'error' in p ? { doc: null, error: p.error } : { doc: buildPreviewDoc(p.files, p.extras) };
+}
 
 function loadDraft(task: CodeTask): CodeFiles {
   try {
@@ -29,7 +45,7 @@ export default function CodeWorkspace({ task, onComplete }: { task: CodeTask; on
   const dark = useDarkMode();
   const [files, setFiles] = useState<CodeFiles>(() => loadDraft(task));
   const [tab, setTab] = useState<keyof CodeFiles>(task.tabs.includes('js') ? 'js' : task.tabs[0]);
-  const [previewDoc, setPreviewDoc] = useState(() => buildPreviewDoc(files));
+  const [previewDoc, setPreviewDoc] = useState(() => previewFor(task, files).doc ?? '');
   const [previewKey, setPreviewKey] = useState(0);
   const [logs, setLogs] = useState<LogLine[]>([]);
   const [nudge, setNudge] = useState(false);
@@ -44,10 +60,10 @@ export default function CodeWorkspace({ task, onComplete }: { task: CodeTask; on
   useEffect(() => {
     const id = setTimeout(() => {
       localStorage.setItem(draftKey(task.id), JSON.stringify(files));
-      setLogs([]);
-      setPreviewDoc(buildPreviewDoc(files));
+      refreshPreview();
     }, 600);
     return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [files, task.id]);
 
   // Messages from the sandboxes.
@@ -93,15 +109,30 @@ export default function CodeWorkspace({ task, onComplete }: { task: CodeTask; on
     [],
   );
 
+  function refreshPreview() {
+    const p = previewFor(task, files);
+    if (p.doc === null) {
+      setLogs([{ level: 'error', text: '⚠ ' + p.error }]);
+      return;
+    }
+    setLogs([]);
+    setPreviewDoc(p.doc);
+  }
+
   const runTests = () => {
+    const p = prepare(task, files);
+    if ('error' in p) {
+      setResults([{ name: 'Your code has a syntax error', pass: false, message: p.error }]);
+      setFailedRuns((n) => n + 1);
+      return;
+    }
     setResults(null);
     const id = Math.random().toString(36).slice(2);
-    setTestRun({ id, doc: buildTestDoc(files, task.tests, id) });
+    setTestRun({ id, doc: buildTestDoc(p.files, task.tests, id, p.extras) });
   };
 
   const rerun = () => {
-    setLogs([]);
-    setPreviewDoc(buildPreviewDoc(files));
+    refreshPreview();
     setPreviewKey((k) => k + 1);
   };
 
@@ -121,7 +152,7 @@ export default function CodeWorkspace({ task, onComplete }: { task: CodeTask; on
       review: (
         <div className="compare">
           <div>
-            <h4>Your JavaScript</h4>
+            <h4>Your {task.framework === 'react' ? 'React code' : 'JavaScript'}</h4>
             <pre className="code">{files.js}</pre>
           </div>
           <div>
@@ -139,7 +170,7 @@ export default function CodeWorkspace({ task, onComplete }: { task: CodeTask; on
         <div className="tabs" role="tablist">
           {task.tabs.map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'tab on' : 'tab'} onClick={() => setTab(t)}>
-              {TAB_NAMES[t]}
+              {t === 'js' && task.framework === 'react' ? 'React (JSX)' : TAB_NAMES[t]}
             </button>
           ))}
           <button className="tab reset" onClick={resetCode} title="Go back to the starter code">↺ Reset</button>
@@ -148,7 +179,7 @@ export default function CodeWorkspace({ task, onComplete }: { task: CodeTask; on
           value={files[tab]}
           height="420px"
           theme={dark ? 'dark' : 'light'}
-          extensions={[LANGS[tab], pasteGuard, EditorView.lineWrapping]}
+          extensions={[tab === 'js' && task.framework === 'react' ? LANGS.jsx : LANGS[tab], pasteGuard, EditorView.lineWrapping]}
           onChange={(v) => setFiles((f) => ({ ...f, [tab]: v }))}
           basicSetup={{ autocompletion: false }}
         />

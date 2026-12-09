@@ -1,12 +1,17 @@
 // @vitest-environment node
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
+import { loadPyodide } from 'pyodide';
+import { PY_HARNESS, type PyRunOutput } from '../lib/pyHarness';
+import { compileReact, REACT_EXTRAS } from '../lib/react';
 import { buildTestDoc, type TestResult } from '../lib/sandbox';
-import { ALL_TASKS, type CodeFiles, type CodeTask } from './index';
+import { ALL_TASKS, type CodeFiles, type CodeTask, type PythonTask } from './index';
 
 function runInJsdom(files: CodeFiles, task: CodeTask): Promise<TestResult[]> {
   return new Promise((resolve, reject) => {
-    const dom = new JSDOM(buildTestDoc(files, task.tests, 'r1'), { runScripts: 'dangerously', pretendToBeVisual: true });
+    const react = task.framework === 'react';
+    const doc = buildTestDoc(react ? compileReact(files) : files, task.tests, 'r1', react ? REACT_EXTRAS : undefined);
+    const dom = new JSDOM(doc, { runScripts: 'dangerously', pretendToBeVisual: true });
     const timer = setTimeout(() => reject(new Error('no results')), 30000);
     dom.window.addEventListener('message', (e: MessageEvent) => {
       if (e.data?.__bb && e.data.type === 'results') {
@@ -70,4 +75,37 @@ describe('sandbox', () => {
     const results = await runInJsdom({ ...task.starter, js }, task);
     expect(results.filter((r) => !r.pass)).toEqual([]);
   }, 40000);
+});
+
+// Python tasks run in real Python (Pyodide), using the same harness as the browser.
+const pythonTasks = ALL_TASKS.filter((t): t is PythonTask => t.kind === 'python');
+
+describe('python tasks', () => {
+  let run: (code: string, tests: [string, string][]) => PyRunOutput;
+
+  it('loads Python', async () => {
+    const py = await loadPyodide();
+    py.setStdout({ batched: () => {} });
+    py.runPython(PY_HARNESS);
+    const fn = py.globals.get('__bb_run');
+    run = (code, tests) => JSON.parse(fn(code, py.toPy(tests)));
+  }, 60000);
+
+  it('reports errors with line numbers', () => {
+    const out = run('x = 1\ny = undefined_name', [['t', 'assert x == 1']]);
+    expect(out.error).toBe("line 2: NameError: name 'undefined_name' is not defined");
+    expect(out.results[0].pass).toBe(true);
+  });
+
+  for (const task of pythonTasks) {
+    const tests = task.tests.map((t) => [t.name, t.code] as [string, string]);
+    it(`${task.id}: the reference solution passes every test`, () => {
+      const out = run(task.solution, tests);
+      expect(out.error).toBeNull();
+      expect(out.results.filter((r) => !r.pass)).toEqual([]);
+    });
+    it(`${task.id}: the starter code fails at least one test`, () => {
+      expect(run(task.starter, tests).results.some((r) => !r.pass)).toBe(true);
+    });
+  }
 });

@@ -386,4 +386,325 @@ await wait(1200);
 assert($('#display').textContent.trim() === '25:00', 'The timer kept running after reset');` },
     ],
   },
+  {
+    id: 'word-counter',
+    track: 'build',
+    kind: 'code',
+    title: 'Word Counter & Reading Time',
+    difficulty: 'Easy',
+    minutes: 15,
+    brief: [
+      'Writers want to know how long their text is. Build a live word counter.',
+      'Write <code>countWords(text)</code>, which returns the number of words. Words are separated by any amount of spaces, tabs or new lines. <code>countWords("  hi   there\\n you ")</code> → 3, and empty text → 0.',
+      'Write <code>readingTime(words)</code>: minutes at 200 words per minute, rounded <strong>up</strong>. 0 words → 0.',
+      'As the user types in <code>#text</code>, show <code>#words</code> as <code>450 words</code> (but <code>1 word</code>, singular) and <code>#reading</code> as <code>3 min read</code>.',
+    ],
+    thinkPrompt: 'What makes counting words tricky? List at least 3 inputs that could break a naive solution such as text.split(" ").length.',
+    hints: [
+      'Try "".split(" ") and "a  b".split(" ") in your head. What do they return?',
+      'Trim the text first, then split on a regular expression that matches one or more whitespace characters.',
+      'const t = text.trim(); return t === "" ? 0 : t.split(/\\s+/).length; For reading time use Math.ceil(words / 200).',
+    ],
+    takeaway: 'The "obvious" one-liner often fails on edge cases: empty input, repeated spaces, line breaks. Think about strange inputs before you code.',
+    tabs: ['html', 'css', 'js'],
+    starter: {
+      html: `<main class="card">
+  <h1>Word counter</h1>
+  <textarea id="text" rows="8" placeholder="Paste or type your text…"></textarea>
+  <p><strong id="words">0 words</strong> · <span id="reading">0 min read</span></p>
+</main>`,
+      css: `body { font-family: system-ui, sans-serif; background: #f6f0e4; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+.card { background: white; padding: 24px; border-radius: 14px; width: 360px; }
+textarea { width: 100%; font: inherit; box-sizing: border-box; }`,
+      js: `function countWords(text) {
+  // your code
+}
+
+function readingTime(words) {
+  // your code
+}
+
+// Connect to the page
+`,
+    },
+    solution: {
+      html: '',
+      css: '',
+      js: `function countWords(text) {
+  const t = text.trim();
+  return t === '' ? 0 : t.split(/\\s+/).length;
+}
+
+function readingTime(words) {
+  return Math.ceil(words / 200);
+}
+
+const textEl = document.getElementById('text');
+function update() {
+  const n = countWords(textEl.value);
+  document.getElementById('words').textContent = n + (n === 1 ? ' word' : ' words');
+  document.getElementById('reading').textContent = readingTime(n) + ' min read';
+}
+textEl.addEventListener('input', update);
+update();`,
+    },
+    tests: [
+      { name: 'countWords handles spaces, tabs and new lines', code: `assert(typeof countWords === 'function', 'countWords is not defined');
+for (const [t, want] of [['hello world', 2], ['  hi   there\\n you ', 3], ['', 0], ['   ', 0], ['one', 1], ['a\\tb\\n\\nc', 3]]) {
+  assert(countWords(t) === want, 'countWords(' + JSON.stringify(t) + ') should be ' + want + ', got ' + countWords(t));
+}` },
+      { name: 'readingTime rounds up', code: `assert(readingTime(0) === 0, 'readingTime(0) should be 0');
+assert(readingTime(1) === 1, 'readingTime(1) should be 1');
+assert(readingTime(200) === 1, 'readingTime(200) should be 1');
+assert(readingTime(201) === 2, 'readingTime(201) should be 2');` },
+      { name: 'Page shows 450 words and 3 min read', code: `type('#text', Array(450).fill('word').join(' '));
+assert($('#words').textContent.trim() === '450 words', 'Got "' + $('#words').textContent + '"');
+assert($('#reading').textContent.trim() === '3 min read', 'Got "' + $('#reading').textContent + '"');` },
+      { name: 'Uses the singular for one word', code: `type('#text', '  hello  ');
+assert($('#words').textContent.trim() === '1 word', 'Expected "1 word", got "' + $('#words').textContent + '"');` },
+    ],
+  },
+  {
+    id: 'password-strength',
+    track: 'build',
+    kind: 'code',
+    title: 'Password Strength Meter',
+    difficulty: 'Medium',
+    minutes: 20,
+    brief: [
+      'Sign-up forms show how strong a password is. Build that meter.',
+      'Write <code>checkPassword(pw)</code>, which returns a score from 0 to 4, one point for each rule met: (1) at least 8 characters, (2) both lowercase and uppercase letters, (3) at least one digit, (4) at least one symbol (anything that is not a letter or digit).',
+      'As the user types in <code>#password</code>, show <code>#strength</code>: score 0–1 → <code>Weak</code>, 2–3 → <code>Okay</code>, 4 → <code>Strong</code>. Empty password → empty text.',
+    ],
+    thinkPrompt: 'Write the 4 rules as tests you could check one by one. For each rule, give one password that passes it and one that fails it.',
+    hints: [
+      'Treat each rule as its own yes/no question, then count the yeses.',
+      'Regular expressions are perfect here: /[a-z]/.test(pw) checks for a lowercase letter. Rule 2 needs two checks joined with &&.',
+      'let s = 0; if (pw.length >= 8) s++; if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) s++; if (/[0-9]/.test(pw)) s++; if (/[^A-Za-z0-9]/.test(pw)) s++; return s;',
+    ],
+    takeaway: 'Turning fuzzy ideas ("strong") into separate, checkable rules is how real validation and grading systems are built.',
+    tabs: ['html', 'css', 'js'],
+    starter: {
+      html: `<main class="card">
+  <h1>Create a password</h1>
+  <input id="password" type="text" placeholder="Type a password" autocomplete="off">
+  <p>Strength: <strong id="strength"></strong></p>
+</main>`,
+      css: `body { font-family: system-ui, sans-serif; background: #e8eef5; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+.card { background: white; padding: 24px; border-radius: 14px; width: 300px; }
+input { width: 100%; font-size: 1rem; padding: 8px; box-sizing: border-box; }`,
+      js: `function checkPassword(pw) {
+  // return a score from 0 to 4
+}
+
+// Connect to the page
+`,
+    },
+    solution: {
+      html: '',
+      css: '',
+      js: `function checkPassword(pw) {
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  return score;
+}
+
+const input = document.getElementById('password');
+const out = document.getElementById('strength');
+input.addEventListener('input', () => {
+  if (input.value === '') { out.textContent = ''; return; }
+  const s = checkPassword(input.value);
+  out.textContent = s <= 1 ? 'Weak' : s <= 3 ? 'Okay' : 'Strong';
+});`,
+    },
+    tests: [
+      { name: 'Scores each rule', code: `assert(typeof checkPassword === 'function', 'checkPassword is not defined');
+for (const [pw, want] of [['abc', 0], ['aaaaaaaa', 1], ['Password', 2], ['Password1', 3], ['P@ssw0rd!', 4], ['short1!', 2], ['ALLCAPS123', 2]]) {
+  assert(checkPassword(pw) === want, 'checkPassword("' + pw + '") should be ' + want + ', got ' + checkPassword(pw));
+}` },
+      { name: 'Shows Weak / Okay / Strong', code: `type('#password', 'abc');
+assert($('#strength').textContent.trim() === 'Weak', 'abc should be Weak, got "' + $('#strength').textContent + '"');
+type('#password', 'Password1');
+assert($('#strength').textContent.trim() === 'Okay', 'Password1 should be Okay');
+type('#password', 'P@ssw0rd!');
+assert($('#strength').textContent.trim() === 'Strong', 'P@ssw0rd! should be Strong');` },
+      { name: 'Empty password shows nothing', code: `type('#password', '');
+assert($('#strength').textContent.trim() === '', 'Expected empty text, got "' + $('#strength').textContent + '"');` },
+    ],
+  },
+  {
+    id: 'contact-search',
+    track: 'build',
+    kind: 'code',
+    title: 'Live Contact Search',
+    difficulty: 'Medium',
+    minutes: 25,
+    brief: [
+      'Almost every app has a search box that filters a list as you type. Build one.',
+      'The <code>CONTACTS</code> data is in the JavaScript. Show each contact as an <code>&lt;li class="contact"&gt;</code> inside <code>#results</code>, with the name and city.',
+      'Typing in <code>#search</code> keeps only contacts whose <strong>name or city</strong> contains the text, ignoring upper/lower case and spaces at the ends.',
+      '<code>#count</code> shows <code>6 results</code>, <code>1 result</code> or <code>No results</code>.',
+    ],
+    thinkPrompt: 'Describe your approach: do you hide and show existing list items, or rebuild the list each time? What are the pros and cons of each?',
+    hints: [
+      'Write one function, render(query), that works out the matching contacts and draws them. Call it once at the start and again on every input.',
+      'Normalise both sides: query.trim().toLowerCase() and contact.name.toLowerCase(). Use .includes(). Rebuilding the list with innerHTML = "" and then appending is simplest.',
+      'const q = input.value.trim().toLowerCase(); const hits = CONTACTS.filter(c => (c.name + " " + c.city).toLowerCase().includes(q)); For the count: hits.length === 0 ? "No results" : hits.length + (hits.length === 1 ? " result" : " results").',
+    ],
+    takeaway: 'Filter, then render: separating "which items?" from "draw them" keeps UI code simple, and it is the same pattern you used in the to-do list.',
+    tabs: ['html', 'css', 'js'],
+    starter: {
+      html: `<main class="card">
+  <h1>Contacts</h1>
+  <input id="search" type="search" placeholder="Search by name or city">
+  <p id="count"></p>
+  <ul id="results"></ul>
+</main>`,
+      css: `body { font-family: system-ui, sans-serif; background: #eef3ea; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+.card { background: white; padding: 24px; border-radius: 14px; width: 320px; }
+input { width: 100%; padding: 8px; font-size: 1rem; box-sizing: border-box; }
+ul { list-style: none; padding: 0; } li { padding: 6px 0; border-bottom: 1px solid #eee; }
+#count { color: #777; font-size: .9rem; }`,
+      js: `const CONTACTS = [
+  { name: 'Ana Silva', city: 'Lisbon' },
+  { name: 'Ben Okoro', city: 'Lagos' },
+  { name: 'Chen Wei', city: 'Shanghai' },
+  { name: 'Dana Novak', city: 'Prague' },
+  { name: 'Eli Cohen', city: 'Haifa' },
+  { name: 'Fatima Zahra', city: 'Rabat' },
+];
+
+// Your code here
+`,
+    },
+    solution: {
+      html: '',
+      css: '',
+      js: `const CONTACTS = [
+  { name: 'Ana Silva', city: 'Lisbon' },
+  { name: 'Ben Okoro', city: 'Lagos' },
+  { name: 'Chen Wei', city: 'Shanghai' },
+  { name: 'Dana Novak', city: 'Prague' },
+  { name: 'Eli Cohen', city: 'Haifa' },
+  { name: 'Fatima Zahra', city: 'Rabat' },
+];
+
+const input = document.getElementById('search');
+const list = document.getElementById('results');
+const count = document.getElementById('count');
+
+function render() {
+  const q = input.value.trim().toLowerCase();
+  const hits = CONTACTS.filter((c) => (c.name + ' ' + c.city).toLowerCase().includes(q));
+  list.innerHTML = '';
+  for (const c of hits) {
+    const li = document.createElement('li');
+    li.className = 'contact';
+    li.textContent = c.name + ' · ' + c.city;
+    list.appendChild(li);
+  }
+  count.textContent = hits.length === 0 ? 'No results' : hits.length + (hits.length === 1 ? ' result' : ' results');
+}
+
+input.addEventListener('input', render);
+render();`,
+    },
+    tests: [
+      { name: 'Shows all 6 contacts at the start', code: `const n = document.querySelectorAll('#results li.contact').length;
+assert(n === 6, 'Expected 6 contacts, found ' + n);
+assert($('#count').textContent.trim() === '6 results', 'Got "' + $('#count').textContent + '"');` },
+      { name: 'Matches name OR city, ignoring case', code: `type('#search', 'AN');
+const names = [...document.querySelectorAll('#results li.contact')].map((li) => li.textContent);
+assert(names.length === 3, 'Expected 3 matches for "AN" (Ana, Chen in Shanghai, Dana), got ' + JSON.stringify(names));
+assert(names.some((t) => t.includes('Chen Wei')), 'Chen Wei lives in Shanghai, which contains "an"');` },
+      { name: 'Trims spaces and uses "1 result"', code: `type('#search', '  prague ');
+assert(document.querySelectorAll('#results li.contact').length === 1, 'Expected 1 match');
+assert($('#count').textContent.trim() === '1 result', 'Expected "1 result", got "' + $('#count').textContent + '"');` },
+      { name: 'Shows "No results", and clearing shows all again', code: `type('#search', 'zzz');
+assert(document.querySelectorAll('#results li.contact').length === 0, 'Expected no matches');
+assert($('#count').textContent.trim() === 'No results', 'Got "' + $('#count').textContent + '"');
+type('#search', '');
+assert(document.querySelectorAll('#results li.contact').length === 6, 'Clearing the search should show all 6');` },
+    ],
+  },
+  {
+    id: 'tic-tac-toe-ai',
+    track: 'build',
+    kind: 'code',
+    title: 'Tic-Tac-Toe Brain',
+    difficulty: 'Hard',
+    minutes: 35,
+    brief: [
+      'Write the "brain" of a tic-tac-toe game. There is no UI: just logic, checked by tests.',
+      'The board is an array of 9 cells (index 0–8, row by row), each <code>"X"</code>, <code>"O"</code> or <code>""</code>.',
+      '<code>winner(board)</code> returns <code>"X"</code> or <code>"O"</code> if they have 3 in a row (row, column or diagonal), <code>"draw"</code> if the board is full with no winner, otherwise <code>null</code>.',
+      '<code>bestMove(board, player)</code> returns the index to play, using these rules in order: (1) win right now if possible, (2) otherwise block the opponent\'s immediate win, (3) otherwise take the centre (4) if free, (4) otherwise the first free cell.',
+    ],
+    thinkPrompt: 'How will you represent "3 in a row" without writing 8 separate if statements? And how can bestMove reuse winner()?',
+    hints: [
+      'There are exactly 8 winning lines. Could you list them once as data?',
+      'LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]. For bestMove, try each free cell on a copy of the board and ask winner() what happens.',
+      'Check moves for the player first, then the same loop for the opponent (that move blocks them). const copy = [...board]; copy[i] = who; if (winner(copy) === who) return i;',
+    ],
+    takeaway: 'Representing rules as data (the 8 lines) and reusing functions (bestMove calls winner) beats long chains of if statements. This is the seed of how game AIs work.',
+    tabs: ['js'],
+    starter: {
+      html: '',
+      css: '',
+      js: `function winner(board) {
+  // "X", "O", "draw" or null
+}
+
+function bestMove(board, player) {
+  // index 0-8
+}
+
+console.log(winner(['X', 'X', 'X', '', 'O', 'O', '', '', '']));
+`,
+    },
+    solution: {
+      html: '',
+      css: '',
+      js: `const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+function winner(board) {
+  for (const [a, b, c] of LINES) {
+    if (board[a] && board[a] === board[b] && board[b] === board[c]) return board[a];
+  }
+  return board.every(Boolean) ? 'draw' : null;
+}
+
+function bestMove(board, player) {
+  const opponent = player === 'X' ? 'O' : 'X';
+  for (const who of [player, opponent]) {
+    for (let i = 0; i < 9; i++) {
+      if (board[i]) continue;
+      const copy = [...board];
+      copy[i] = who;
+      if (winner(copy) === who) return i;
+    }
+  }
+  if (!board[4]) return 4;
+  return board.findIndex((c) => !c);
+}`,
+    },
+    tests: [
+      { name: 'winner finds rows, columns and diagonals', code: `assert(winner(['X','X','X','','O','O','','','']) === 'X', 'Top row');
+assert(winner(['O','X','','O','X','','O','','']) === 'O', 'Left column');
+assert(winner(['X','O','','O','X','','','','X']) === 'X', 'Diagonal');
+assert(winner(['','','O','','O','','O','X','X']) === 'O', 'Other diagonal');` },
+      { name: 'winner returns "draw" and null correctly', code: `assert(winner(['X','O','X','X','O','O','O','X','X']) === 'draw', 'Full board with no line is a draw');
+assert(winner(['X','','','','O','','','','']) === null, 'Game in progress should be null, got ' + winner(['X','','','','O','','','','']));
+assert(winner(['','','','','','','','','']) === null, 'Empty board should be null');` },
+      { name: 'bestMove takes a win', code: `assert(bestMove(['X','X','','O','O','','','',''], 'X') === 2, 'X should win at 2');
+assert(bestMove(['X','X','','O','O','','','',''], 'O') === 5, 'O should win at 5 (winning beats blocking)');` },
+      { name: 'bestMove blocks the opponent', code: `const m = bestMove(['X','X','','O','','','','',''], 'O');
+assert(m === 2, 'O must block at 2, got ' + m);` },
+      { name: 'bestMove takes the centre, then the first free cell', code: `assert(bestMove(['X','','','','','','','',''], 'O') === 4, 'Should take the centre');
+assert(bestMove(['','','','','X','','','',''], 'O') === 0, 'Centre taken and no threats: first free cell (0)');` },
+    ],
+  },
 ];

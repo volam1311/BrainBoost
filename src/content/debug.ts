@@ -214,4 +214,176 @@ assert(pageLabel(5, 10, 45) === 'Showing 41-45 of 45', 'Got "' + pageLabel(5, 10
       { type: 'number', prompt: 'About how many seconds are in an 80-year life?', min: 2000000000, max: 3000000000, unit: 'seconds', explain: '80 × 365 × 24 × 3600 ≈ 2.5 billion.' },
     ],
   },
+  {
+    id: 'age-calculator-bug',
+    track: 'debug',
+    kind: 'code',
+    title: 'The Birthday Bug',
+    difficulty: 'Easy',
+    minutes: 15,
+    brief: [
+      'A sign-up form checks whether users are 18 or older, but some users get the wrong age. Dates are always strings like <code>"2008-03-10"</code>.',
+      'Find and fix the bug in <code>ageOn(birth, today)</code>. There is <strong>one</strong> bug, but it is sneaky.',
+    ],
+    thinkPrompt: 'Without running it: work out by hand what ageOn("2000-03-10", "2026-05-05") should return, and what the code actually returns. Where do they differ?',
+    hints: [
+      'Test a birthday that has already passed this year, but on a day-of-month bigger than today\'s.',
+      'The condition decides "has the birthday happened yet this year?". The day only matters when the month is the same.',
+      'if (tm < bm || (tm === bm && td < bd)) age--. Also convert the parts to numbers with .map(Number).',
+    ],
+    takeaway: 'Combining conditions with || versus "and only when…" is a classic logic slip. Writing out the cases (earlier month, same month, later month) catches it.',
+    tabs: ['js'],
+    starter: {
+      html: '',
+      css: '',
+      js: `// Returns someone's age in whole years on the date "today".
+function ageOn(birth, today) {
+  const [by, bm, bd] = birth.split('-');
+  const [ty, tm, td] = today.split('-');
+  let age = ty - by;
+  if (tm < bm || td < bd) age--;
+  return age;
+}
+
+console.log(ageOn('2000-03-10', '2026-05-05'));
+`,
+    },
+    solution: {
+      html: '',
+      css: '',
+      js: `function ageOn(birth, today) {
+  const [by, bm, bd] = birth.split('-').map(Number);
+  const [ty, tm, td] = today.split('-').map(Number);
+  let age = ty - by;
+  if (tm < bm || (tm === bm && td < bd)) age--;
+  return age;
+}`,
+    },
+    tests: [
+      { name: 'Birthday already passed this year', code: `assert(ageOn('2000-03-10', '2026-05-05') === 26, 'Expected 26, got ' + ageOn('2000-03-10', '2026-05-05'));` },
+      { name: 'Birthday not yet reached', code: `assert(ageOn('2000-12-31', '2026-12-30') === 25, 'Expected 25, got ' + ageOn('2000-12-31', '2026-12-30'));
+assert(ageOn('2008-06-15', '2026-06-14') === 17, 'The day before an 18th birthday should be 17');` },
+      { name: 'On the birthday itself', code: `assert(ageOn('2008-06-15', '2026-06-15') === 18, 'Expected 18 on the birthday');` },
+      { name: 'Leap-day birthdays', code: `assert(ageOn('2004-02-29', '2025-02-28') === 20, 'Expected 20, got ' + ageOn('2004-02-29', '2025-02-28'));
+assert(ageOn('2004-02-29', '2025-03-01') === 21, 'Expected 21, got ' + ageOn('2004-02-29', '2025-03-01'));` },
+    ],
+  },
+  {
+    id: 'mutation-sort-bug',
+    track: 'debug',
+    kind: 'code',
+    title: 'The Disappearing Discount',
+    difficulty: 'Medium',
+    minutes: 20,
+    brief: [
+      'In an online shop, after a "10% off" preview is shown, the <em>original</em> prices change too. And the "cheapest first" list is not sorted at all.',
+      'Fix <code>applyDiscount</code>, <code>sortByPrice</code> and <code>cheapest</code> so they match their comments. None of them may change the list they receive.',
+    ],
+    thinkPrompt: 'Explain the difference between copying an array and copying a reference to it. Which lines in this code might be changing data they shouldn\'t?',
+    hints: [
+      'In JavaScript, const result = products does not copy anything: both names point to the same array and the same objects.',
+      'Use products.map(p => ({ ...p, price: … })) to create new objects. .sort() sorts in place, so copy first with [...products]. A sort comparator must return a number, not true/false.',
+      'applyDiscount: products.map(p => ({ ...p, price: Math.round(p.price * (100 - pct)) / 100 })). sortByPrice: [...products].sort((a, b) => a.price - b.price).',
+    ],
+    takeaway: 'Accidentally changing shared data is one of the most common bugs in real apps, and it is why React insists on new objects. Also, a comparator must return a negative, zero or positive number.',
+    tabs: ['js'],
+    starter: {
+      html: '',
+      css: '',
+      js: `// Products look like { name: 'Lamp', price: 25 }.
+
+// Returns a NEW list with every price reduced by pct percent, rounded to cents.
+function applyDiscount(products, pct) {
+  const result = products;
+  for (const p of result) p.price = p.price - (p.price * pct) / 100;
+  return result;
+}
+
+// Returns a NEW list sorted from cheapest to most expensive.
+function sortByPrice(products) {
+  return products.sort((a, b) => a.price > b.price);
+}
+
+// Returns the names of the n cheapest products.
+function cheapest(products, n) {
+  return sortByPrice(products).slice(0, n).map((p) => p.name);
+}
+
+const shop = [{ name: 'Desk', price: 100 }, { name: 'Mug', price: 25 }, { name: 'Pen', price: 9 }, { name: 'Lamp', price: 50 }];
+console.log(cheapest(shop, 2), shop);
+`,
+    },
+    solution: {
+      html: '',
+      css: '',
+      js: `function applyDiscount(products, pct) {
+  return products.map((p) => ({ ...p, price: Math.round(p.price * (100 - pct)) / 100 }));
+}
+
+function sortByPrice(products) {
+  return [...products].sort((a, b) => a.price - b.price);
+}
+
+function cheapest(products, n) {
+  return sortByPrice(products).slice(0, n).map((p) => p.name);
+}`,
+    },
+    tests: [
+      { name: 'applyDiscount does not change the original', code: `const shop = [{ name: 'Lamp', price: 19.99 }, { name: 'Mug', price: 8 }];
+const sale = applyDiscount(shop, 10);
+assert(shop[0].price === 19.99 && shop[1].price === 8, 'The original prices changed: ' + JSON.stringify(shop));
+assert(sale !== shop, 'applyDiscount must return a new array');` },
+      { name: 'applyDiscount rounds to cents', code: `const sale = applyDiscount([{ name: 'Lamp', price: 19.99 }, { name: 'Mug', price: 8 }], 10);
+assert(sale[0].price === 17.99, 'Expected 17.99, got ' + sale[0].price);
+assert(sale[1].price === 7.2, 'Expected 7.2, got ' + sale[1].price);` },
+      { name: 'sortByPrice sorts numbers correctly, without changing the input', code: `const shop = [{ name: 'Desk', price: 100 }, { name: 'Mug', price: 25 }, { name: 'Pen', price: 9 }, { name: 'Lamp', price: 50 }];
+const sorted = sortByPrice(shop).map((p) => p.price);
+assert(JSON.stringify(sorted) === '[9,25,50,100]', 'Got ' + JSON.stringify(sorted));
+assert(shop[0].name === 'Desk', 'sortByPrice reordered the original list');` },
+      { name: 'cheapest returns the n cheapest names', code: `const shop = [{ name: 'Desk', price: 100 }, { name: 'Mug', price: 25 }, { name: 'Pen', price: 9 }, { name: 'Lamp', price: 50 }];
+assert(JSON.stringify(cheapest(shop, 2)) === '["Pen","Mug"]', 'Got ' + JSON.stringify(cheapest(shop, 2)));` },
+    ],
+  },
+  {
+    id: 'predict-the-output',
+    track: 'debug',
+    kind: 'quiz',
+    title: 'Predict the Output: JavaScript Traps',
+    difficulty: 'Hard',
+    minutes: 15,
+    brief: [
+      'No running allowed. Predict what each snippet prints. These are the traps behind many real bugs, and an AI won\'t be next to you when you read code in a review.',
+    ],
+    thinkPrompt: 'Pick the snippet you are least sure about and explain, step by step, what the JavaScript engine does with it.',
+    hints: [
+      'Snippet 1 is about var versus let in loops and when the timeout callbacks actually run. Snippet 4 is about what .sort() compares by default.',
+      'var has ONE variable shared by all the loop iterations; let has a new one for each. Default sort converts values to strings. Arrays are passed by reference.',
+      'Answers: 3 3 3; false; 3; [1, 10, 5]; "53" and 2.',
+    ],
+    takeaway: 'Being able to predict output is what lets you read code critically. Each of these traps has caused real production bugs.',
+    material: `// 1
+for (var i = 0; i < 3; i++) setTimeout(() => console.log(i));
+
+// 2
+console.log(0.1 + 0.2 === 0.3);
+
+// 3
+const a = [1, 2];
+const b = a;
+b.push(3);
+console.log(a.length);
+
+// 4
+console.log([10, 1, 5].sort());
+
+// 5
+console.log('5' + 3, '5' - 3);`,
+    questions: [
+      { type: 'choice', prompt: 'Snippet 1 prints:', options: ['0 1 2', '3 3 3', '0 0 0', 'undefined undefined undefined'], correct: [1], explain: 'var creates one shared i. The callbacks run after the loop has finished, when i is 3. With let, each iteration gets its own i, giving 0 1 2.' },
+      { type: 'choice', prompt: 'Snippet 2 prints:', options: ['true', 'false', 'NaN', 'An error'], correct: [1], explain: '0.1 + 0.2 is 0.30000000000000004 in floating point. Compare with a tolerance, or work in whole cents.' },
+      { type: 'number', prompt: 'Snippet 3 prints:', min: 3, max: 3, explain: 'b is the same array as a, not a copy. Use [...a] to copy.' },
+      { type: 'choice', prompt: 'Snippet 4 prints:', options: ['[1, 5, 10]', '[10, 5, 1]', '[1, 10, 5]', '[5, 1, 10]'], correct: [2], explain: 'The default sort compares strings: "1" < "10" < "5". Use .sort((a, b) => a - b) for numbers.' },
+      { type: 'choice', prompt: 'Snippet 5 prints:', options: ['8 2', '"53" 2', '53 "2"', '8 "2"'], correct: [1], explain: '+ with a string joins text ("53"), but - only works on numbers, so "5" becomes 5 and the result is 2.' },
+    ],
+  },
 ];

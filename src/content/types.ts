@@ -1,4 +1,4 @@
-export type Track = 'build' | 'debug' | 'think' | 'design';
+export type Track = 'build' | 'debug' | 'think' | 'design' | 'ml';
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 
 interface BaseTask {
@@ -35,6 +35,11 @@ export interface CodeTest {
 
 export interface CodeTask extends BaseTask {
   kind: 'code';
+  /**
+   * 'react': the JS tab holds JSX. It is compiled in the browser, and `React` / `ReactDOM` are available
+   * (imports from 'react' and 'react-dom/client' also work). Render into #root.
+   */
+  framework?: 'react';
   /** Which editor tabs to show. The JS tab is always shown. */
   tabs: (keyof CodeFiles)[];
   starter: CodeFiles;
@@ -85,11 +90,30 @@ export interface DesignTask extends BaseTask {
   reference: Record<string, string>;
 }
 
-export type Task = CodeTask | QuizTask | DesignTask;
+export interface PythonTask extends BaseTask {
+  kind: 'python';
+  starter: string;
+  solution: string;
+  /**
+   * Python code run after the user's code, sharing its names. Use assert statements.
+   * Helper: approx(a, b, eps=1e-6).
+   */
+  tests: CodeTest[];
+}
+
+export type Task = CodeTask | QuizTask | DesignTask | PythonTask;
+
+/** The language or tool a task practises, shown as a badge. */
+export function techLabel(task: Task): string | null {
+  if (task.kind === 'python') return 'Python';
+  if (task.kind === 'code') return task.framework === 'react' ? 'React' : task.tabs.includes('html') ? 'HTML · CSS · JS' : 'JavaScript';
+  return null;
+}
 
 export const TRACKS: Record<Track, { name: string; icon: string; blurb: string }> = {
   build: { name: 'Build an App', icon: '🛠️', blurb: 'Write small, real apps in HTML, CSS and JavaScript. Automatic tests check your work.' },
   debug: { name: 'Debug & Logic', icon: '🐞', blurb: 'Find bugs in broken code, trace what algorithms do, and estimate the hard-to-count.' },
   think: { name: 'Critical Thinking', icon: '🔍', blurb: 'Pick apart confident claims, misleading charts and tricky decisions.' },
   design: { name: 'System Design', icon: '📐', blurb: 'Plan an app before building it: users, data, screens and trade-offs.' },
+  ml: { name: 'Machine Learning', icon: '🤖', blurb: 'Build ML algorithms from scratch in Python, then learn to question models and metrics.' },
 };

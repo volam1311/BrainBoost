@@ -8,11 +8,12 @@ import { DifficultyBadge } from '../components/TaskCard';
 import ThinkFirstGate from '../components/ThinkFirstGate';
 import Timer from '../components/Timer';
 import type { WorkResult } from '../components/workspace';
-import { ALL_TASKS, getTask, TRACKS, type Task } from '../content';
+import { ALL_TASKS, getTask, techLabel, TRACKS, type Task } from '../content';
 import { computeScore, scoreLabel } from '../lib/scoring';
 
 // The code editor is large, so it is only downloaded for code tasks.
 const CodeWorkspace = lazy(() => import('../components/CodeWorkspace'));
+const PythonWorkspace = lazy(() => import('../components/PythonWorkspace'));
 
 type Phase = 'think' | 'work' | 'reflect' | 'done';
 
@@ -45,12 +46,12 @@ function TaskRun({ task }: { task: Task }) {
   };
 
   const giveUp = () => {
-    if (task.kind !== 'code') return;
+    if (task.kind !== 'code' && task.kind !== 'python') return;
     if (!window.confirm('Show the model solution? This attempt will score 0, but you can try again later.')) return;
     complete({
       correctness: 0,
       failedAttempts: 0,
-      review: <pre className="code">{task.solution.js}</pre>,
+      review: <pre className="code">{task.kind === 'python' ? task.solution : task.solution.js}</pre>,
     });
   };
 
@@ -66,6 +67,7 @@ function TaskRun({ task }: { task: Task }) {
         <h1>{task.title}</h1>
         <div className="meta">
           <DifficultyBadge level={task.difficulty} />
+          {techLabel(task) && <span className="tech">{techLabel(task)}</span>}
           <span>~{task.minutes} min</span>
           {phase !== 'think' && <Timer startedAt={startedAt} stoppedAt={stoppedAt} />}
         </div>
@@ -107,12 +109,17 @@ function TaskRun({ task }: { task: Task }) {
                 <CodeWorkspace task={task} onComplete={complete} />
               </Suspense>
             )}
+            {task.kind === 'python' && (
+              <Suspense fallback={<div className="panel muted">Loading the editor…</div>}>
+                <PythonWorkspace task={task} onComplete={complete} />
+              </Suspense>
+            )}
             {task.kind === 'quiz' && <QuizWorkspace task={task} onComplete={complete} />}
             {task.kind === 'design' && <DesignWorkspace task={task} onComplete={complete} />}
           </div>
           <div className="work-side">
             <HintLadder hints={task.hints} used={hintsUsed} onUse={() => setHintsUsed((n) => n + 1)} />
-            {task.kind === 'code' && (
+            {(task.kind === 'code' || task.kind === 'python') && (
               <button className="btn ghost small give-up" onClick={giveUp}>I give up, show the solution</button>
             )}
           </div>

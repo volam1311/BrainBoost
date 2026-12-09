@@ -23,8 +23,8 @@ export default function Home() {
         </h1>
         <p className="lead">
           AI can answer almost anything, but if it does all your thinking, your own skills fade. BrainBoost gives you
-          practical tasks (build an app, fix a bug, catch a misleading claim, design a system) and makes you think
-          before you get any help.
+          practical tasks (build apps in JavaScript, React and Python, train ML models from scratch, fix bugs, catch
+          misleading claims, design systems) and makes you think before you get any help.
         </p>
         <div className="hero-actions">
           <Link className="btn primary" to={`/task/${first.id}`}>
@@ -49,7 +49,7 @@ export default function Home() {
       </section>
 
       <section>
-        <h2 className="section-title">Four tracks</h2>
+        <h2 className="section-title">Five tracks</h2>
         <div className="tracks">
           {(Object.keys(TRACKS) as Track[]).map((k) => {
             const tasks = tasksByTrack(k);

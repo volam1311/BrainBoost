@@ -130,4 +130,101 @@ QuickWeb    | $0    | $6      | Yes                        | No`,
       { type: 'number', prompt: 'PageCraft announces its monthly price goes up to $10 after the first year. What is its new 3-year total?', min: 436, max: 436, unit: '$', explain: '$100 + $8×12 + $10×24 = $436, now over budget. Checking how sensitive a decision is to changes matters.' },
     ],
   },
+  {
+    id: 'judge-the-sources',
+    track: 'think',
+    kind: 'quiz',
+    title: 'Judge the Sources',
+    difficulty: 'Easy',
+    minutes: 15,
+    brief: [
+      'You\'re writing a report on whether a 4-day school week improves learning. You find five sources. Decide which ones deserve your trust, and why.',
+    ],
+    thinkPrompt: 'Before reading the questions: rank the five sources from most to least trustworthy, and write one reason for your top and bottom choices.',
+    hints: [
+      'For each source ask: who made it, how do they know, and what do they gain if you believe them?',
+      'Look for: a method you can check (data, a comparison group), independence from the people who benefit, and whether a single story is being used as proof.',
+      'Most reliable: B (a large study with a comparison group, published for others to check). Red flags: A sells the product, C is one anecdote, E has no source and uses outrage.',
+    ],
+    takeaway: 'Ask "who, how do they know, and what do they gain?" A strong source shows its method, compares against something, and doesn\'t profit from your belief.',
+    material: `A) A company that sells 4-day-week scheduling software: "Schools love it: test scores jump!"
+B) A study of 12,000 students in 2 states, comparing schools that switched to similar schools that didn't, with data shared online.
+C) A viral video of one parent: "My son's grades went up after the switch!"
+D) A news article that quotes study B and also interviews two teachers who disagree with each other.
+E) A post with 40k shares: "SHOCKING: 4-day weeks DESTROY kids' futures!!!" (no source given)`,
+    questions: [
+      { type: 'choice', prompt: 'Which source gives the strongest evidence?', options: ['A', 'B', 'C', 'D', 'E'], correct: [1], explain: 'It is large, compares with a similar control group, and its data can be checked.' },
+      { type: 'choice', prompt: 'Which sources have a clear conflict of interest or no evidence at all? (Select all that apply.)', options: ['A', 'B', 'C', 'D', 'E'], correct: [0, 4], explain: 'A profits from your belief. E gives no source at all and relies on outrage. (C has evidence, just very weak evidence.)' },
+      { type: 'choice', prompt: 'What is the main weakness of source C?', options: ['Parents are always biased', 'It is a single case: his grades might have risen for many other reasons', 'Videos cannot be trusted', 'It is too old'], correct: [1], explain: 'An anecdote cannot separate the effect of the switch from everything else in the child\'s life.' },
+      { type: 'choice', prompt: 'How is source D best used?', options: ['Ignore it: news is always biased', 'As a pointer to the original study, plus context about how it plays out in classrooms', 'As stronger proof than B', 'Only quote the teacher who agrees with you'], correct: [1], explain: 'Good journalism leads you to primary sources and shows disagreement. Then read B yourself.' },
+      { type: 'choice', prompt: 'Lots of people shared E. What does that tell you about whether it is true?', options: ['It is probably true', 'Nothing: shares measure emotion and reach, not accuracy', 'It is definitely false', 'It is true for most kids'], correct: [1], explain: 'Shares measure how something makes people feel. Check the claim itself.' },
+    ],
+  },
+  {
+    id: 'survivorship-bias',
+    track: 'think',
+    kind: 'quiz',
+    title: 'Who Is Missing from the Data?',
+    difficulty: 'Medium',
+    minutes: 15,
+    brief: [
+      'The most dangerous data is the data you never see. In each case, ask: <strong>who or what was left out</strong>, and how does that change the conclusion?',
+    ],
+    thinkPrompt: 'Read case A. Before answering, write where YOU would add armour, and explain why in one sentence.',
+    hints: [
+      'In each case, think about the examples that could not be counted: they crashed, failed, or never answered.',
+      'A: planes hit in some places never came back. B: who answers an online survey? C: how many dropouts did NOT become billionaires?',
+      'A: armour the engines (the places with no holes on returning planes). B: sampling bias. C: survivorship bias. D: the apps that died are not in the store.',
+    ],
+    takeaway: 'Before you trust a pattern, ask what is invisible: the failures, the silent people, the ones that didn\'t survive. Many popular "success lessons" are survivorship bias.',
+    material: `A) In a war, engineers study planes that RETURNED from missions. Bullet holes cluster on the wings and tail; there are few on the engines.
+
+B) A website pop-up survey asks: "How often do you use the internet?" 98% answer "every day". A news story reports: "98% of people use the internet daily."
+
+C) "Bill Gates, Steve Jobs and Mark Zuckerberg all dropped out of college. Dropping out helps you succeed!"
+
+D) "Old apps were so well built! Every app from 2012 that I still use is great."`,
+    questions: [
+      { type: 'choice', prompt: 'Case A: where should the extra armour go?', options: ['Wings and tail, where the holes are', 'Engines, where returning planes have few holes', 'Spread evenly everywhere', 'Nowhere: the data is useless'], correct: [1], explain: 'Planes hit in the engines didn\'t come back to be counted. The missing holes show where hits are deadly.' },
+      { type: 'choice', prompt: 'Case B: what is the problem?', options: ['The sample is too small', 'Sampling bias: only internet users could answer an online survey', 'The question is unclear', 'There is no problem'], correct: [1], explain: 'People who never use the internet couldn\'t see the pop-up. The sample decided the answer.' },
+      { type: 'choice', prompt: 'Case C: which information is missing to judge the claim?', options: ['Their exact net worth', 'How many college dropouts did NOT become successful, compared with graduates', 'Which colleges they attended', 'Nothing is missing'], correct: [1], explain: 'Without the many dropouts who struggled, you only see the winners: survivorship bias.' },
+      { type: 'choice', prompt: 'Which cases are mainly examples of survivorship bias? (Select all that apply.)', options: ['A', 'B', 'C', 'D'], correct: [0, 2, 3], explain: 'A, C and D look only at the "survivors". B is a related problem (who gets sampled), usually called selection or sampling bias.' },
+    ],
+  },
+  {
+    id: 'reasoning-traps',
+    track: 'think',
+    kind: 'quiz',
+    title: 'Reasoning Traps & Logic Puzzles',
+    difficulty: 'Hard',
+    minutes: 20,
+    brief: [
+      'These puzzles are designed so that the fast, intuitive answer is wrong. Slow down and check each answer before you commit.',
+    ],
+    thinkPrompt: 'Write your FIRST gut answer to the bat-and-ball question, then check it by putting the numbers back into the problem. Was your gut right?',
+    hints: [
+      'Check every answer by substituting it back. For the cards, think about which cards could BREAK the rule.',
+      'Bat and ball: if the ball costs x, the bat costs x + 1.00. Lily pads: if they double every day, what were they the day before full? Knights always tell the truth and knaves always lie.',
+      'Ball = 5 cents. Lily pads = 47 days. Cards: A and 7. A is a knave and B is a knight. The bloops syllogism is valid; the cats one is not.',
+    ],
+    takeaway: 'Your fast intuition is useful but easily fooled. The habit of checking (putting the answer back in, looking for what would disprove it) is exactly what disappears when you outsource thinking.',
+    material: `1. A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball.
+
+2. A patch of lily pads doubles in size every day. It takes 48 days to cover the whole lake.
+
+3. Four cards each have a letter on one side and a number on the other. You see: A   K   4   7
+   Rule: "If a card has a vowel on one side, it has an even number on the other."
+
+4. On an island, knights always tell the truth and knaves always lie. A says: "We are both knaves." (talking about A and B)
+
+5. (i)  All bloops are razzies. All razzies are lazzies. So all bloops are lazzies.
+   (ii) Some cats are black. Some black things are cars. So some cats are cars.`,
+    questions: [
+      { type: 'number', prompt: '1. How much does the ball cost, in cents?', min: 5, max: 5, unit: 'cents', explain: 'Ball x, bat x + 100. Then 2x + 100 = 110, so x = 5. (The tempting answer, 10 cents, makes the total $1.20.)' },
+      { type: 'number', prompt: '2. How many days does it take to cover HALF the lake?', min: 47, max: 47, unit: 'days', explain: 'It doubles daily, so it was half full one day before it was full.' },
+      { type: 'choice', prompt: '3. Which cards must you turn over to check the rule? (Select all that apply.)', options: ['A', 'K', '4', '7'], correct: [0, 3], explain: 'A could have an odd number; 7 could have a vowel. K is irrelevant, and 4 can\'t break the rule whatever is on its back.' },
+      { type: 'choice', prompt: '4. What are A and B?', options: ['Both knights', 'Both knaves', 'A is a knave, B is a knight', 'A is a knight, B is a knave'], correct: [2], explain: 'A knight couldn\'t say "I am a knave", so A is a knave and the statement is false. So they are not both knaves: B is a knight.' },
+      { type: 'choice', prompt: '5. Which arguments are logically valid? (Select all that apply.)', options: ['(i) the bloops argument', '(ii) the cats argument'], correct: [0], explain: '(i) is a valid chain. In (ii), the black cats and the black cars can be completely different black things.' },
+    ],
+  },
 ];

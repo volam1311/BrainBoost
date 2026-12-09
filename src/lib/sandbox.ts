@@ -113,26 +113,44 @@ window.addEventListener('error', function(e){
 const HELPERS = `
 function assert(cond, msg){ if(!cond) throw new Error(msg || 'Assertion failed'); }
 function $(sel){ var el = document.querySelector(sel); if(!el) throw new Error('Could not find element ' + sel); return el; }
-function type(sel, value){ var el = $(sel); el.value = String(value); el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); }
+function type(sel, value){
+  var el = $(sel);
+  // Use the native setter so React notices the change.
+  var proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, String(value));
+  el.dispatchEvent(new Event('input', {bubbles:true}));
+  el.dispatchEvent(new Event('change', {bubbles:true}));
+}
+function tick(){ return wait(20); }
 function click(sel){ $(sel).click(); }
 function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 function approx(a, b, eps){ return Math.abs(a - b) <= (eps == null ? 1e-6 : eps); }
 `;
 
+/** Extra setup for a document, such as the React runtime. */
+export interface DocExtras {
+  /** Script source put before the user's code (not loop-guarded). */
+  head?: string;
+  /** Milliseconds to wait before the tests start, for example so React can render. */
+  settleMs?: number;
+}
+
+const headScript = (extras?: DocExtras) => (extras?.head ? `<script>${escapeScript(extras.head)}</script>` : '');
+
 /** Build the document for the live preview. */
-export function buildPreviewDoc(files: CodeFiles): string {
+export function buildPreviewDoc(files: CodeFiles, extras?: DocExtras): string {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${files.css}</style>
-<script>${PRELUDE}</script></head><body>${files.html}
+<script>${PRELUDE}</script>${headScript(extras)}</head><body>${files.html}
 <script>${escapeScript(guardLoops(files.js))}</script></body></html>`;
 }
 
 /** Build a document that runs the user's code, then the tests, and posts results to the parent. */
-export function buildTestDoc(files: CodeFiles, tests: CodeTest[], runId: string): string {
+export function buildTestDoc(files: CodeFiles, tests: CodeTest[], runId: string, extras?: DocExtras): string {
   const testFns = tests
     .map((t) => `{ name: ${JSON.stringify(t.name)}, fn: async function(){ ${t.code}\n } }`)
     .join(',\n');
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${files.css}</style>
-<script>${PRELUDE}</script></head><body>${files.html}
+<script>${PRELUDE}</script>${headScript(extras)}</head><body>${files.html}
 <script>${escapeScript(guardLoops(files.js))}</script>
 <script>
 (async function(){
@@ -140,6 +158,7 @@ export function buildTestDoc(files: CodeFiles, tests: CodeTest[], runId: string)
   ${HELPERS}
   var tests = [${escapeScript(testFns)}];
   var results = [];
+  await wait(${extras?.settleMs ?? 0});
   for (var i = 0; i < tests.length; i++) {
     window.__bbLast = performance.now();
     try {
