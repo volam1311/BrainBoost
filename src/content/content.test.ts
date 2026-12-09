@@ -61,3 +61,13 @@ describe('content', () => {
     }, 40000);
   }
 });
+
+describe('sandbox', () => {
+  it('lets user code use names like $ and type without clashing with test helpers', async () => {
+    const task = codeTasks.find((t) => t.id === 'tip-calculator')!;
+    const js = `const $ = (id) => document.getElementById(id); const type = 1; const click = 2; const wait = 3;\n` +
+      task.solution.js.replace(/const (bill|tip|people|tipOut|totalOut) = document.getElementById\(/g, 'const $1 = $(');
+    const results = await runInJsdom({ ...task.starter, js }, task);
+    expect(results.filter((r) => !r.pass)).toEqual([]);
+  }, 40000);
+});

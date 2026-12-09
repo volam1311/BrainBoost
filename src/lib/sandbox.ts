@@ -89,6 +89,20 @@ window.__bbGuard = function(){
 window.alert = function(m){ console.log('[alert]', m); };
 window.confirm = function(){ return true; };
 window.prompt = function(){ return null; };
+(function(){
+  function show(v){
+    if (typeof v === 'string') return v;
+    try { var s = JSON.stringify(v); return s === undefined ? String(v) : s; } catch (e) { return String(v); }
+  }
+  ['log', 'info', 'warn', 'error'].forEach(function(level){
+    var orig = console[level];
+    console[level] = function(){
+      var text = Array.prototype.map.call(arguments, show).join(' ');
+      parent.postMessage({ __bb: true, type: 'log', level: level, text: text }, '*');
+      orig.apply(console, arguments);
+    };
+  });
+})();
 window.__bbErrors = [];
 window.addEventListener('error', function(e){
   window.__bbErrors.push(String(e.message));
@@ -118,10 +132,12 @@ export function buildTestDoc(files: CodeFiles, tests: CodeTest[], runId: string)
     .map((t) => `{ name: ${JSON.stringify(t.name)}, fn: async function(){ ${t.code}\n } }`)
     .join(',\n');
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${files.css}</style>
-<script>${PRELUDE}${HELPERS}</script></head><body>${files.html}
+<script>${PRELUDE}</script></head><body>${files.html}
 <script>${escapeScript(guardLoops(files.js))}</script>
 <script>
 (async function(){
+  // Helpers live inside this function so they never clash with names in the user's code.
+  ${HELPERS}
   var tests = [${escapeScript(testFns)}];
   var results = [];
   for (var i = 0; i < tests.length; i++) {
